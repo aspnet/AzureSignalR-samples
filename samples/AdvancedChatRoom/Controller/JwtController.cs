@@ -28,6 +28,17 @@ namespace Microsoft.Azure.SignalR.Samples.AdvancedChatRoom
         [HttpGet("login")]
         public IActionResult Login([FromQuery] string username, [FromQuery] string role)
         {
+            return IssueToken(username, role, includeExpiration: false);
+        }
+
+        [HttpGet("token")]
+        public IActionResult Token([FromQuery] string username, [FromQuery] string role)
+        {
+            return IssueToken(username, role, includeExpiration: true);
+        }
+
+        private IActionResult IssueToken(string username, string role, bool includeExpiration)
+        {
             if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(role))
             {
                 return BadRequest("Username and role is required.");
@@ -54,7 +65,17 @@ namespace Microsoft.Azure.SignalR.Samples.AdvancedChatRoom
                 signingCredentials: SigningCreds
             );
             
-            return Ok(JwtTokenHandler.WriteToken(token));
+            var accessToken = JwtTokenHandler.WriteToken(token);
+            if (includeExpiration)
+            {
+                return Ok(new
+                {
+                    accessToken,
+                    expiresAt = new DateTimeOffset(token.ValidTo, TimeSpan.Zero)
+                });
+            }
+
+            return Ok(accessToken);
         }
 
         private bool IsExistingUser(string username)

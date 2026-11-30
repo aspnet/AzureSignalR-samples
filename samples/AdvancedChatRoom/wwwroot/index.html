@@ -275,7 +275,7 @@
                 modal.style = 'display: block;';
             }
 
-            var url = `/${authType}/login?username=${encodeURIComponent(username)}&role=${encodeURIComponent(role)}`;
+            var url = `/${authType}/${authType === "jwt" ? "token" : "login"}?username=${encodeURIComponent(username)}&role=${encodeURIComponent(role)}`;
             var jwtExpiresAt;
             function updateAuthenticationInfo() {
                 document.getElementById('connectionid').textContent = connection.connectionId;
@@ -287,13 +287,13 @@
                 .withUrl(`/chat${authType}?username=${encodeURIComponent(username)}`,
                     {
                         accessTokenFactory: authType === "jwt" ? async () => {
-                            var token = await get(url);
-                            var payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-                            if (typeof payload.exp !== "number" || !Number.isFinite(payload.exp)) {
-                                throw new Error("The application JWT is missing a valid expiration.");
+                            var token = JSON.parse(await get(url));
+                            var expiresAt = new Date(token.expiresAt);
+                            if (!token.accessToken || !Number.isFinite(expiresAt.getTime())) {
+                                throw new Error("The token response is missing an access token or valid expiration.");
                             }
-                            jwtExpiresAt = new Date(payload.exp * 1000);
-                            return token;
+                            jwtExpiresAt = expiresAt;
+                            return token.accessToken;
                         } : undefined
                     });
 
