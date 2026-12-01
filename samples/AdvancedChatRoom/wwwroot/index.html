@@ -15,7 +15,6 @@
     <div class="container" style="height: calc(100% - 110px);">
         <div id="authinfo" hidden>
             <div>Connection ID: <span id="connectionid"></span></div>
-            <div>App JWT expires at (UTC): <span id="jwtexpires"></span></div>
         </div>
         <div id="messages" style="background-color: whitesmoke; "></div>
 
@@ -275,55 +274,45 @@
                 modal.style = 'display: block;';
             }
 
-            var url = `/${authType}/${authType === "jwt" ? "token" : "login"}?username=${encodeURIComponent(username)}&role=${encodeURIComponent(role)}`;
-            var jwtExpiresAt;
-            function updateAuthenticationInfo() {
+            var url = `/${authType}/login?username=${encodeURIComponent(username)}&role=${encodeURIComponent(role)}`;
+            function updateConnectionInfo() {
                 document.getElementById('connectionid').textContent = connection.connectionId;
-                document.getElementById('jwtexpires').textContent = jwtExpiresAt.toISOString();
                 document.getElementById('authinfo').hidden = false;
             }
 
-            var connectionBuilder = new signalR.HubConnectionBuilder()
+            var connection = new signalR.HubConnectionBuilder()
                 .withUrl(`/chat${authType}?username=${encodeURIComponent(username)}`,
                     {
                         accessTokenFactory: authType === "jwt" ? async () => {
                             var token = JSON.parse(await get(url));
-                            var expiresAt = new Date(token.expiresAt);
-                            if (!token.accessToken || !Number.isFinite(expiresAt.getTime())) {
-                                throw new Error("The token response is missing an access token or valid expiration.");
+                            if (typeof token.accessToken !== "string" || !token.accessToken) {
+                                throw new Error("The token response is missing a valid access token.");
                             }
-                            jwtExpiresAt = expiresAt;
                             return token.accessToken;
                         } : undefined
-                    });
+                    })
+                .withAuthenticationRefresh()
+                .build();
 
-            if (authType === "jwt") {
-                connectionBuilder.withAuthenticationRefresh();
-            }
-
-            var connection = connectionBuilder.build();
             var refreshButton = document.getElementById('refreshauth');
-            if (authType === "jwt") {
-                refreshButton.hidden = false;
-                connection.onAuthenticationRefreshed(function () {
-                    updateAuthenticationInfo();
-                    appendMessage('_SYSTEM_', 'Authentication refreshed without reconnecting.');
-                });
-                connection.onAuthenticationRefreshFailed(function (context) {
-                    console.error(context.error);
-                    appendMessage('_SYSTEM_', 'Authentication refresh failed.');
-                });
-                refreshButton.addEventListener('click', async function () {
-                    refreshButton.disabled = true;
-                    try {
-                        await connection.refreshAuthentication();
-                    } catch (error) {
-                        console.error(error);
-                    } finally {
-                        refreshButton.disabled = connection.state !== signalR.HubConnectionState.Connected;
-                    }
-                });
-            }
+            connection.onAuthenticationRefreshed(function () {
+                updateConnectionInfo();
+                appendMessage('_SYSTEM_', 'Authentication refreshed without reconnecting.');
+            });
+            connection.onAuthenticationRefreshFailed(function (context) {
+                console.error(context.error);
+                appendMessage('_SYSTEM_', 'Authentication refresh failed.');
+            });
+            refreshButton.addEventListener('click', async function () {
+                refreshButton.disabled = true;
+                try {
+                    await connection.refreshAuthentication();
+                } catch (error) {
+                    console.error(error);
+                } finally {
+                    refreshButton.disabled = connection.state !== signalR.HubConnectionState.Connected;
+                }
+            });
 
             var login = authType === "cookie" ? get(url) : Promise.resolve();
             login.then(() => {
@@ -332,9 +321,8 @@
             })
                 .then(function () {
                     onConnected(connection);
-                    if (authType === "jwt") {
-                        updateAuthenticationInfo();
-                    }
+                    updateConnectionInfo();
+                    refreshButton.hidden = false;
                     refreshButton.disabled = false;
                 })
                 .catch(function (error) {

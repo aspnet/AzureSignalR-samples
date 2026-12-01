@@ -4,7 +4,6 @@
 using System;
 using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
-using System.Linq;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Mvc;
@@ -26,18 +25,8 @@ namespace Microsoft.Azure.SignalR.Samples.AdvancedChatRoom
         public const string Audience = "ChatJwt";
 
         [HttpGet("login")]
-        public IActionResult Login([FromQuery] string username, [FromQuery] string role)
-        {
-            return IssueToken(username, role, includeExpiration: false);
-        }
-
-        [HttpGet("token")]
-        public IActionResult Token([FromQuery] string username, [FromQuery] string role)
-        {
-            return IssueToken(username, role, includeExpiration: true);
-        }
-
-        private IActionResult IssueToken(string username, string role, bool includeExpiration)
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public ActionResult<JwtLoginResponse> Login([FromQuery] string username, [FromQuery] string role)
         {
             if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(role))
             {
@@ -64,23 +53,18 @@ namespace Microsoft.Azure.SignalR.Samples.AdvancedChatRoom
                 expires: DateTime.UtcNow.AddDays(1),
                 signingCredentials: SigningCreds
             );
-            
-            var accessToken = JwtTokenHandler.WriteToken(token);
-            if (includeExpiration)
-            {
-                return Ok(new
-                {
-                    accessToken,
-                    expiresAt = new DateTimeOffset(token.ValidTo, TimeSpan.Zero)
-                });
-            }
 
-            return Ok(accessToken);
+            return Ok(new JwtLoginResponse(
+                JwtTokenHandler.WriteToken(token),
+                new DateTimeOffset(token.ValidTo, TimeSpan.Zero)));
         }
 
         private bool IsExistingUser(string username)
         {
             return username.StartsWith("jwt");
         }
+
+        /// <summary>The application access token and its expiration time.</summary>
+        public sealed record JwtLoginResponse(string AccessToken, DateTimeOffset ExpiresAt);
     }
 }

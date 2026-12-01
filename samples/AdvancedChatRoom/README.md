@@ -12,9 +12,11 @@ Now the sample supports:
 * Send to User / Users
 * Cookie / JWT based Authentication
 * Role / Claim / Policy based Authrization
-* JWT authentication refresh without reconnecting
+* Cookie and JWT authentication refresh without reconnecting
 
 ## Run the sample locally
+
+Running this sample locally requires the .NET 11 SDK.
 
 Authentication refresh requires SignalR JavaScript client 11.0.0 or later and Azure SignalR SDK 1.34.0 or later.
 
