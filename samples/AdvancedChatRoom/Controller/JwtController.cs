@@ -26,7 +26,7 @@ namespace Microsoft.Azure.SignalR.Samples.AdvancedChatRoom
 
         [HttpGet("login")]
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-        public ActionResult<JwtLoginResponse> Login([FromQuery] string username, [FromQuery] string role)
+        public IActionResult Login([FromQuery] string username, [FromQuery] string role)
         {
             if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(role))
             {
@@ -54,17 +54,12 @@ namespace Microsoft.Azure.SignalR.Samples.AdvancedChatRoom
                 signingCredentials: SigningCreds
             );
 
-            return Ok(new JwtLoginResponse(
-                JwtTokenHandler.WriteToken(token),
-                new DateTimeOffset(token.ValidTo, TimeSpan.Zero)));
+            return Ok(JwtTokenHandler.WriteToken(token));
         }
 
         private bool IsExistingUser(string username)
         {
             return username.StartsWith("jwt");
         }
-
-        /// <summary>The application access token and its expiration time.</summary>
-        public sealed record JwtLoginResponse(string AccessToken, DateTimeOffset ExpiresAt);
     }
 }

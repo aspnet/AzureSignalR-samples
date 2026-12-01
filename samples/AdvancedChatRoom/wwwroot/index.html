@@ -283,13 +283,7 @@
             var connection = new signalR.HubConnectionBuilder()
                 .withUrl(`/chat${authType}?username=${encodeURIComponent(username)}`,
                     {
-                        accessTokenFactory: authType === "jwt" ? async () => {
-                            var token = JSON.parse(await get(url));
-                            if (typeof token.accessToken !== "string" || !token.accessToken) {
-                                throw new Error("The token response is missing a valid access token.");
-                            }
-                            return token.accessToken;
-                        } : undefined
+                        accessTokenFactory: authType === "jwt" ? () => get(url) : undefined
                     })
                 .withAuthenticationRefresh()
                 .build();
