@@ -4,8 +4,8 @@
 using System;
 using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
-using System.Linq;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 
@@ -14,7 +14,7 @@ namespace Microsoft.Azure.SignalR.Samples.AdvancedChatRoom
     [Route("jwt")]
     public class JwtController : Controller
     {
-        private static readonly SecurityKey SigningKey = new SymmetricSecurityKey(Guid.NewGuid().ToByteArray());
+        private static readonly SecurityKey SigningKey = new SymmetricSecurityKey(RandomNumberGenerator.GetBytes(32));
 
         private static readonly JwtSecurityTokenHandler JwtTokenHandler = new JwtSecurityTokenHandler();
 
@@ -25,6 +25,7 @@ namespace Microsoft.Azure.SignalR.Samples.AdvancedChatRoom
         public const string Audience = "ChatJwt";
 
         [HttpGet("login")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public IActionResult Login([FromQuery] string username, [FromQuery] string role)
         {
             if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(role))
@@ -52,7 +53,7 @@ namespace Microsoft.Azure.SignalR.Samples.AdvancedChatRoom
                 expires: DateTime.UtcNow.AddDays(1),
                 signingCredentials: SigningCreds
             );
-            
+
             return Ok(JwtTokenHandler.WriteToken(token));
         }
 

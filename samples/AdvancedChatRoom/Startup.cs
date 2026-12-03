@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.IdentityModel.Tokens;
@@ -75,9 +76,15 @@ namespace Microsoft.Azure.SignalR.Samples.AdvancedChatRoom
             app.UseEndpoints(endpoints =>
             {
                 endpoints.MapControllers();
-                endpoints.MapHub<ChatJwtSampleHub>("/chatjwt");
-                endpoints.MapHub<ChatCookieSampleHub>("/chatcookie");
+                endpoints.MapHub<ChatJwtSampleHub>("/chatjwt", ConfigureAuthenticationRefresh);
+                endpoints.MapHub<ChatCookieSampleHub>("/chatcookie", ConfigureAuthenticationRefresh);
             });
+        }
+
+        private static void ConfigureAuthenticationRefresh(HttpConnectionDispatcherOptions options)
+        {
+            options.EnableAuthenticationRefresh = true;
+            options.CloseOnAuthenticationExpiration = true;
         }
     }
 }
