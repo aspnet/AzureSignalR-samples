@@ -114,12 +114,7 @@ await connection.StartAsync();
 await connection.RefreshAuthenticationAsync(); // Optional immediate refresh.
 ```
 
-The SDK sends the connection-token header automatically. Refresh renews the service
-token while preserving the existing user and claims, without reconnecting. This
-sample does not authenticate application users; the query-string user ID is for
-demonstration only. In production, authenticate and authorize both negotiate and
-refresh requests, and derive user identity and authentication expiration from the
-validated application identity.
+The SDK sends the connection-token header automatically. Refresh renews the service token while preserving the existing user and claims, without reconnecting. This sample does not authenticate application users; the query-string user ID is for demonstration only. In production, authenticate and authorize both negotiate and refresh requests, and derive user identity and authentication expiration from the validated application identity.
 
 Missing connection tokens return HTTP 400. SDK refresh failures are logged and
 return HTTP 500 without exposing exception details. No cross-origin browser access

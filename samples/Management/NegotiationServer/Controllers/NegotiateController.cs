@@ -63,7 +63,7 @@ namespace NegotiationServer.Controllers
             {
                 UserId = user,
                 EnableDetailedErrors = _enableDetailedErrors
-            }, HttpContext.RequestAborted);
+            });
 
             return new JsonResult(new
             {
@@ -85,8 +85,7 @@ namespace NegotiationServer.Controllers
             {
                 var result = await serviceHubContext.RefreshConnectionAuthenticationAsync(
                     connectionToken,
-                    new RefreshConnectionAuthenticationOptions(),
-                    HttpContext.RequestAborted);
+                    new RefreshConnectionAuthenticationOptions());
 
                 return new JsonResult(new
                 {

@@ -21,19 +21,18 @@ Running this sample locally requires the .NET 11 SDK.
 Authentication refresh requires SignalR JavaScript client 11.0.0 or later and Azure SignalR SDK 1.34.0 or later.
 
 Type the following commands to run this app.
-```powershell
+```
 dotnet restore
-$env:Azure__SignalR__ConnectionString = "<your connection string>"
+dotnet user-secrets set Azure:SignalR:ConnectionString "<your connection string>"
 dotnet run
 ```
 
-## Run via Docker
-Build the image from this sample directory:
+## Quick Deploy via Docker image
+You can also deploy this sample via existing docker image
 
 ```
-docker build -t advancedchatroom .
 docker run -e Azure__SignalR__ConnectionString="<signalr-connection-string>" \
-           -p 5000:80 advancedchatroom
+           -p 5000:80 mcr.microsoft.com/signalrsamples/advancedchatroom:latest
 ```
 
 Open the broswer with url `localhost:5000`, you can see the sample just like Chat Sample but has more operations. 
