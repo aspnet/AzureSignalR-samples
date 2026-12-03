@@ -10,13 +10,13 @@ This sample shows how to use [Microsoft.Azure.SignalR.Management](https://www.nu
 
 ### create a webapi app
 
-```
+```bash
 dotnet new webapi
 ```
 
 ### Add Management SDK to your project
 
-```
+```bash
 dotnet add package Microsoft.Azure.SignalR.Management -v "1.*"
 ```
 
@@ -53,7 +53,6 @@ public async Task StartAsync(CancellationToken cancellationToken)
 
 Don't forget to dispose it when the hosted service stopped.
 
-
 ```C#
 public Task StopAsync(CancellationToken cancellationToken) => HubContext?.DisposeAsync() ?? Task.CompletedTask;
 ```
@@ -63,6 +62,7 @@ public Task StopAsync(CancellationToken cancellationToken) => HubContext?.Dispos
 In the `NegotiateController` class, provide the negotiation endpoint `/negotiate?user=<User ID>`.
 
 We use the `_hubContext` to generate a client endpoint and an access token and return to SignalR client following [Negotiation Protocol](https://github.com/aspnet/SignalR/blob/master/specs/TransportProtocols.md#post-endpoint-basenegotiate-request), which will redirect the SignalR client to the service. Include `tokenLifetimeSeconds` so refresh-aware clients can schedule automatic authentication refresh.
+
 ```C#
 [HttpPost("negotiate")]
 public async Task<ActionResult> Negotiate(string user)
@@ -93,6 +93,7 @@ var negotiateResponse = await _hubContext.NegotiateWithTokenLifetimeAsync(new()
     EnableDetailedErrors = true
 });
 ```
+
 > `EnableDetailedErrors` defaults to false because these exception messages can contain sensitive information.
 
 ### Refresh an existing connection
@@ -116,11 +117,8 @@ await connection.RefreshAuthenticationAsync(); // Optional immediate refresh.
 
 The SDK sends the connection-token header automatically. Refresh renews the service token while preserving the existing user and claims, without reconnecting. This sample does not authenticate application users; the query-string user ID is for demonstration only. In production, authenticate and authorize both negotiate and refresh requests, and derive user identity and authentication expiration from the validated application identity.
 
-Missing connection tokens return HTTP 400. SDK refresh failures are logged and
-return HTTP 500 without exposing exception details. No cross-origin browser access
-is enabled; a browser client on another origin requires an explicit trusted-origin
-CORS policy allowing `POST` and `X-SignalR-Connection-Token`.
+No cross-origin browser access is enabled; a browser client on another origin requires an explicit trusted-origin CORS policy allowing `POST` and `X-SignalR-Connection-Token`.
 
 ## Full Sample
 
-The full negotiation server sample can be found [here](.). The usage of this sample can be found [here](<https://github.com/aspnet/AzureSignalR-samples/tree/master/samples/Management#start-the-negotiation-server>).
+Browse the [Negotiation Server source code](.) or follow the [instructions for running the Negotiation Server](../README.md#start-the-negotiation-server).
