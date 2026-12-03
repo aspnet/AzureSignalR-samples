@@ -17,10 +17,9 @@ var connection = new HubConnectionBuilder()
     .Build();
 ```
 
-The client automatically refreshes authentication based on `tokenLifetimeSeconds`
-returned by the negotiation server, and logs refresh success or failure for each user.
-The paired negotiation server renews the service access token while preserving
-the connection's existing identity. Press Enter to stop the clients as before.
+The client automatically refreshes authentication based on `tokenLifetimeSeconds` returned by the negotiation server, and logs refresh success or failure for each user.
+The paired negotiation server renews the service access token while preserving the connection's existing identity.
+After connecting, you can type `/refresh` to refresh authentication immediately for all connections, or press Enter on an empty line to exit.
 
 ### Handle connection closed event
 

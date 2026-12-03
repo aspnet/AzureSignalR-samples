@@ -43,13 +43,13 @@ namespace NegotiationServer.Controllers
         [HttpPost("message/refresh")]
         public Task<ActionResult> MessageHubRefresh()
         {
-            return RefreshBase(_messageHubContext);
+            return RefreshAuthenticationAsync(_messageHubContext);
         }
 
         [HttpPost("chat/refresh")]
         public Task<ActionResult> ChatHubRefresh()
         {
-            return RefreshBase(_chatHubContext);
+            return RefreshAuthenticationAsync(_chatHubContext);
         }
 
         private async Task<ActionResult> NegotiateBase(string user, ServiceHubContext serviceHubContext)
@@ -73,7 +73,7 @@ namespace NegotiationServer.Controllers
             });
         }
 
-        private async Task<ActionResult> RefreshBase(ServiceHubContext serviceHubContext)
+        private async Task<ActionResult> RefreshAuthenticationAsync(ServiceHubContext serviceHubContext)
         {
             var connectionToken = Request.Headers["X-SignalR-Connection-Token"].ToString();
             if (string.IsNullOrEmpty(connectionToken))

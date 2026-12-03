@@ -37,7 +37,7 @@ namespace NegotiationServer.Controllers
 
 `ServiceHubContext` provides methods to generate client endpoints and access tokens for SignalR clients to connect to Azure SignalR Service. Wrap `ServiceHubContext` into a [`IHostedService`](https://docs.microsoft.com/en-us/aspnet/core/fundamentals/host/generic-host?view=aspnetcore-5.0) called `SignalRService` so that `ServiceHubContext` can be started and disposed when the web host starts and stops.
 
-In `SignalRService` class, create the `ServiceHubContext`. In the sample we have two hub, message hub and chat hub to demostrate how to set up multiple hubs. The chat hub is actually not used.
+In `SignalRService` class, create the `ServiceHubContext`. In the sample we have two hub, message hub and chat hub to demonstrate how to set up multiple hubs. The chat hub is actually not used.
 
 ```C#
 public async Task StartAsync(CancellationToken cancellationToken)
@@ -62,22 +62,24 @@ public Task StopAsync(CancellationToken cancellationToken) => HubContext?.Dispos
 
 In the `NegotiateController` class, provide the negotiation endpoint `/negotiate?user=<User ID>`.
 
-We use the `_hubContext` to generate a client endpoint and an access token and return to SignalR client following [Negotiation Protocol](https://github.com/aspnet/SignalR/blob/master/specs/TransportProtocols.md#post-endpoint-basenegotiate-request), which will redirect the SignalR client to the service.
+We use the `_hubContext` to generate a client endpoint and an access token and return to SignalR client following [Negotiation Protocol](https://github.com/aspnet/SignalR/blob/master/specs/TransportProtocols.md#post-endpoint-basenegotiate-request), which will redirect the SignalR client to the service. Include `tokenLifetimeSeconds` so refresh-aware clients can schedule automatic authentication refresh.
 ```C#
 [HttpPost("negotiate")]
-public async Task<ActionResult> Index(string user)
+public async Task<ActionResult> Negotiate(string user)
 {
     if (string.IsNullOrEmpty(user))
     {
         return BadRequest("User ID is null or empty.");
     }
 
-    var negotiateResponse = await _hubContext.NegotiateAsync(new() { UserId = user });
+    var negotiateResponse = await _hubContext.NegotiateWithTokenLifetimeAsync(
+        new() { UserId = user });
 
-    return new JsonResult(new Dictionary<string, string>()
+    return new JsonResult(new
     {
-        { "url", negotiateResponse.Url },
-        { "accessToken", negotiateResponse.AccessToken }
+        url = negotiateResponse.Url,
+        accessToken = negotiateResponse.AccessToken,
+        tokenLifetimeSeconds = negotiateResponse.TokenLifetimeSeconds
     });
 }
 ```
@@ -85,7 +87,7 @@ public async Task<ActionResult> Index(string user)
 The sample above uses the default negotiation options. If you want to return detailed error messages to clients, you can set `EnableDetailedErrors` as follows:
 
 ```C#
-var negotiateResponse = await serviceHubContext.NegotiateAsync(new()
+var negotiateResponse = await _hubContext.NegotiateWithTokenLifetimeAsync(new()
 {
     UserId = user,
     EnableDetailedErrors = true
@@ -97,19 +99,14 @@ var negotiateResponse = await serviceHubContext.NegotiateAsync(new()
 
 Client-side authentication refresh requires SignalR client SDK 11.0.0 or later.
 
-The sample uses `NegotiateWithTokenLifetimeAsync` to return `tokenLifetimeSeconds`,
-which the client SDK uses to schedule automatic authentication refresh.
-
-Refresh-aware clients can post to `/message/refresh` or `/chat/refresh`, passing the
-connection token (not the public connection ID) in the `X-SignalR-Connection-Token`
-header. The response contains `accessToken` and `tokenLifetimeSeconds`.
+Expose `POST /refresh` alongside `/negotiate` and call `RefreshConnectionAuthenticationAsync`. Refresh-aware clients send the connection token (not the public connection ID) in the `X-SignalR-Connection-Token` header. The response contains `accessToken` and `tokenLifetimeSeconds`.
 
 For example, a .NET SignalR client 11.0.0 or later can enable automatic refresh when building
 the connection:
 
 ```csharp
 var connection = new HubConnectionBuilder()
-    .WithUrl("http://localhost:5000/message?user=alice")
+    .WithUrl("http://localhost:5000/?user=alice")
     .WithAuthenticationRefresh(options => options.EnableAutoRefresh = true)
     .Build();
 

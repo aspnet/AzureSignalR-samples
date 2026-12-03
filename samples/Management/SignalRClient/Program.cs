@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net.Http;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.CommandLineUtils;
@@ -40,7 +41,18 @@ namespace SignalRClient
                 {
                     Console.WriteLine($"User '{userId}' with connection id '{connection.ConnectionId}' connected.");
                 }
-                Console.ReadLine();
+                string command;
+                while (!string.IsNullOrEmpty(command = Console.ReadLine()))
+                {
+                    if (string.Equals(command, "/refresh", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await Task.WhenAll(connections.Zip(userIds, RefreshAuthenticationAsync));
+                    }
+                    else
+                    {
+                        Console.WriteLine("Unknown command. Type /refresh or press Enter to exit.");
+                    }
+                }
 
                 await Task.WhenAll(from conn in connections
                                    select conn.StopAsync());
@@ -87,6 +99,18 @@ namespace SignalRClient
             };
 
             return connection;
+        }
+
+        private static async Task RefreshAuthenticationAsync(HubConnection connection, string userId)
+        {
+            try
+            {
+                await connection.RefreshAuthenticationAsync();
+            }
+            catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or OperationCanceledException)
+            {
+                Console.WriteLine($"{userId}: manual authentication refresh failed: {ex.Message}");
+            }
         }
     }
 }
