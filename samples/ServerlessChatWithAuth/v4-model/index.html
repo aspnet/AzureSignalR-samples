@@ -5,7 +5,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.1.3/dist/css/bootstrap.min.css">
     <script>
         const apiBaseUrl = window.location.origin;
-        const authProvider = 'aad'; // aad, twitter, microsoftaccount, google, facebook
+        const authProvider = 'aad'; // This sample uses the Microsoft Entra ID token from Easy Auth.
     </script>
     <style>
         .slide-fade-enter-active,
@@ -45,7 +45,7 @@
         </div>
         <div class="row" v-if="(isLocalhost || authenticated) && !ready">
             <div class="col-sm">
-                <div>Loading...</div>
+                <div>{{ connectionError || 'Loading...' }}</div>
             </div>
         </div>
         <div v-if="ready">
@@ -56,9 +56,10 @@
                         <div>
                             <div style="display: inline-block; padding-left: 12px;">
                                 <div>
-                                    <a href="#" v-on:click.prevent="sendPrivateMessage(message.sender)">
+                                    <a v-if="message.senderId" href="#" v-on:click.prevent="sendPrivateMessage(message.senderId, message.sender)">
                                         <span class="text-info small"><strong>{{ message.sender }}</strong></span>
                                     </a>
+                                    <span v-else class="text-info small"><strong>{{ message.sender }}</strong></span>
                                     <span v-if="message.isPrivate" class="badge badge-secondary">private message</small>
                                 </div>
                                 <div>
@@ -73,7 +74,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/vue@2.5.17/dist/vue.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@aspnet/signalr@1.0.3/dist/browser/signalr.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@microsoft/signalr@11.0.0/dist/browser/signalr.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/axios@0.18.0/dist/axios.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/timeago.js@3.0.2/dist/timeago.min.js"></script>
 
@@ -87,11 +88,12 @@
             data: function () {
                 return {
                     authenticated: false,
-                    isLocalhost: /\/\/localhost/.test(apiBaseUrl),
+                    isLocalhost: window.location.hostname === 'localhost',
                     username: '',
                     newMessage: '',
                     messages: [],
                     ready: false,
+                    connectionError: '',
                     loginUrl: `${apiBaseUrl}/.auth/login/${authProvider}?post_login_redirect_url=${encodeURIComponent(window.location.href)}`,
                     logoutUrl: `${apiBaseUrl}/.auth/logout?post_logout_redirect_uri=${encodeURIComponent(window.location.href)}`
                 };
@@ -101,15 +103,26 @@
                     if (this.isLocalhost || this.authenticated) {
                         const connection = new signalR.HubConnectionBuilder()
                             .withUrl(`${apiBaseUrl}/api`)
+                            .withAuthenticationRefresh()
                             .build();
 
                         connection.on('newMessage', onNewMessage.bind(this));
-                        connection.onclose(() => console.log('disconnected'));
+                        connection.onAuthenticationRefreshed(() => console.info('SignalR authentication refreshed.'));
+                        connection.onAuthenticationRefreshFailed(({ error }) => {
+                            console.error('SignalR authentication refresh failed.', error.message);
+                        });
+                        connection.onclose(() => {
+                            this.ready = false;
+                            this.connectionError = 'Disconnected. Reload the page to reconnect.';
+                        });
 
                         console.log('connecting...');
                         connection.start()
                             .then(() => this.ready = true)
-                            .catch(console.error);
+                            .catch(error => {
+                                console.error('SignalR connection failed.', error.message);
+                                this.connectionError = 'Could not connect. Check the configuration or sign in again.';
+                            });
                     }
 
                     let counter = 0;
@@ -133,8 +146,8 @@
                 logout: function () {
                     window.location.href = this.logoutUrl;
                 },
-                sendPrivateMessage: function (recipient) {
-                    const messageText = prompt('Send private message to ' + recipient);
+                sendPrivateMessage: function (recipient, recipientName) {
+                    const messageText = prompt('Send private message to ' + recipientName);
                     if (messageText) {
                         this.sendMessage(this.username, recipient, messageText);
                     }
@@ -147,7 +160,7 @@
                     }, axiosConfig).then(resp => resp.data);
                 },
                 getAuthInfo: function () {
-                    return axios.post(`${apiBaseUrl}/.auth/me`, null, axiosConfig)
+                    return axios.get('/.auth/me', axiosConfig)
                         .then(() => this.authenticated = true, () => null);
                 }
             }
