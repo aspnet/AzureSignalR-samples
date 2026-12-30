@@ -13,7 +13,8 @@ app.http('messages', {
     extraOutputs: [signalR],
     handler: async (request, context) => {
         const message = await request.json();
-        message.sender = request.headers && request.headers.get('x-ms-client-principal-name') || '';
+        message.sender = request.headers.get('x-ms-client-principal-name') || '';
+        message.senderId = request.headers.get('x-ms-client-principal-id') || '';
 
         let recipientUserId = '';
         if (message.recipient) {
